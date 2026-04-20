@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events — CampusConnect</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .event-modal-img {
+      width: 100%; max-height: 300px;
+      object-fit: cover;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+    .event-detail-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      margin: 16px 0;
+    }
+    .event-detail-meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .event-detail-meta-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); font-weight: 600; }
+    .event-detail-meta-value { font-size: .9rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Campus Events</h1>
+    <p>Discover and participate in exciting events happening on campus</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <input type="text" class="form-control" id="searchInput" placeholder="🔍  Search events…" oninput="filterEvents()">
+      <div class="filter-chips" id="clubFilter">
+        <button class="chip active" data-club="all" onclick="setClubFilter('all', this)">All Clubs</button>
+      </div>
+    </div>
+
+    <!-- Events Grid -->
+    <div class="grid-auto" id="eventsGrid">
+      <div class="loading-wrap" style="grid-column:1/-1">
+        <div class="spinner"></div>
+        <span>Loading events…</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Event Detail Modal -->
+<div class="modal-overlay" id="eventModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Event Details</h3>
+      <button class="modal-close" onclick="closeEventModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div><h4>CampusConnect</h4><p>Your one-stop portal for college clubs, events, and circulars.</p></div>
+      <div><h4>Quick Links</h4><div><a href="index.html">Home</a></div><div><a href="clubs.html">Clubs</a></div><div><a href="events.html">Events</a></div><div><a href="circulars.html">Circulars</a></div></div>
+      <div><h4>Admin</h4><div><a href="login.html">Admin Login</a></div></div>
+    </div>
+    <div class="footer-bottom"><p>© 2024 CampusConnect. All rights reserved.</p></div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="js/nav.js"></script>
+<script src="js/api.js"></script>
+<script>
+let allEvents = [];
+let activeClub = 'all';
+
+async function loadEvents() {
+  try {
+    allEvents = await apiGet('/api/events');
+    buildClubFilters();
+    renderEvents(allEvents);
+  } catch (err) {
+    document.getElementById('eventsGrid').innerHTML =
+      `<div class="alert alert-error" style="grid-column:1/-1">Failed to load events: ${err.message}</div>`;
+  }
+}
+
+function buildClubFilters() {
+  const clubs = [...new Map(allEvents.map(e => [e.club?._id, e.club])).values()].filter(Boolean);
+  const wrap = document.getElementById('clubFilter');
+  clubs.forEach(club => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.dataset.club = club._id;
+    btn.textContent = club.name;
+    btn.onclick = () => setClubFilter(club._id, btn);
+    wrap.appendChild(btn);
+  });
+}
+
+function setClubFilter(clubId, btn) {
+  activeClub = clubId;
+  document.querySelectorAll('#clubFilter .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  filterEvents();
+}
+
+function filterEvents() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = allEvents;
+  if (activeClub !== 'all') filtered = filtered.filter(e => e.club?._id === activeClub);
+  if (q) filtered = filtered.filter(e =>
+    e.title.toLowerCase().includes(q) ||
+    e.description?.toLowerCase().includes(q) ||
+    e.club?.name?.toLowerCase().includes(q)
+  );
+  renderEvents(filtered);
+}
+
+function renderEvents(events) {
+  const grid = document.getElementById('eventsGrid');
+  if (!events.length) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">📅</div>
+        <h3>No events found</h3>
+        <p>Try adjusting your search or filters.</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = events.map(ev => `
+    <div class="card event-card" onclick="openEventModal('${ev._id}')">
+      <div class="card-img-wrap">
+        ${ev.image
+          ? `<img src="${imgUrl(ev.image)}" class="card-img" alt="${ev.title}" onerror="this.parentElement.innerHTML='<div style=\'height:180px;background:linear-gradient(135deg,#1a237e,#3949ab);display:flex;align-items:center;justify-content:center;\'><span style=\'font-size:3rem;\'>🎉</span></div>'">`
+          : `<div style="height:180px;background:linear-gradient(135deg,#1a237e,#3949ab);display:flex;align-items:center;justify-content:center;"><span style="font-size:3rem;">🎉</span></div>`
+        }
+      </div>
+      <div class="card-body">
+        <div class="event-meta">
+          <span class="event-club-badge">${ev.club?.name || '—'}</span>
+          <span class="event-date-badge">📅 ${formatDate(ev.date)}</span>
+        </div>
+        <h3 class="event-title">${ev.title}</h3>
+        <p class="event-desc">${ev.description}</p>
+        ${ev.venue ? `<p style="font-size:.78rem;color:var(--text-muted);margin-top:6px;">📍 ${ev.venue}</p>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function openEventModal(eventId) {
+  const ev = allEvents.find(e => e._id === eventId);
+  if (!ev) return;
+
+  document.getElementById('modalTitle').textContent = ev.title;
+  document.getElementById('modalBody').innerHTML = `
+    ${ev.image ? `<img src="${imgUrl(ev.image)}" class="event-modal-img" alt="${ev.title}" onerror="this.style.display='none'">` : ''}
+    <div class="event-detail-meta">
+      <div class="event-detail-meta-item">
+        <span class="event-detail-meta-label">Club</span>
+        <span class="event-detail-meta-value">${ev.club?.name || '—'}</span>
+      </div>
+      <div class="event-detail-meta-item">
+        <span class="event-detail-meta-label">Date</span>
+        <span class="event-detail-meta-value">${formatDate(ev.date)}</span>
+      </div>
+      ${ev.venue ? `<div class="event-detail-meta-item">
+        <span class="event-detail-meta-label">Venue</span>
+        <span class="event-detail-meta-value">${ev.venue}</span>
+      </div>` : ''}
+      <div class="event-detail-meta-item">
+        <span class="event-detail-meta-label">Department</span>
+        <span class="event-detail-meta-value">${ev.club?.department || '—'}</span>
+      </div>
+    </div>
+    <p style="line-height:1.75;color:var(--text);">${ev.description}</p>
+    ${ev.link ? `<div style="margin-top:16px;"><a href="${ev.link}" target="_blank" class="btn btn-accent">🔗 Register / Learn More</a></div>` : ''}
+  `;
+
+  document.getElementById('eventModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEventModal() {
+  document.getElementById('eventModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('eventModal')) closeEventModal();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEventModal(); });
+
+loadEvents();
+</script>
+</body>
+</html>

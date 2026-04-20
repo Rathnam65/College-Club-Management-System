@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusConnect — College Clubs & Events</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<!-- ── HERO SECTION ─────────────────────────────────────────── -->
+<section class="hero-section" style="padding: 32px 0 0;">
+  <div class="container">
+    <div class="hero-slider" id="heroSlider">
+      <!-- Slides injected by JS -->
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span>Loading events…</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── UPCOMING EVENTS ───────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h2 class="section-title">Upcoming Events</h2>
+        <p class="section-subtitle">Don't miss out on campus activities</p>
+      </div>
+      <a href="events.html" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <div class="grid-auto" id="eventsGrid">
+      <div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CLUBS GRID ────────────────────────────────────────────── -->
+<section class="section" style="background:var(--bg-subtle);">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h2 class="section-title">Our Clubs</h2>
+        <p class="section-subtitle">Explore student organizations across campus</p>
+      </div>
+      <a href="clubs.html" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <div class="grid-auto" id="clubsGrid">
+      <div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CIRCULARS ─────────────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;">
+      <div>
+        <h2 class="section-title">Latest Circulars</h2>
+        <p class="section-subtitle">Official notices and announcements</p>
+      </div>
+      <a href="circulars.html" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <div id="circularsList" style="display:flex;flex-direction:column;gap:12px;max-width:800px;">
+      <div class="loading-wrap"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <h4>CampusConnect</h4>
+        <p>Your one-stop portal for college clubs, events, and official circulars. Stay connected with campus life.</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <div><a href="index.html">Home</a></div>
+        <div><a href="clubs.html">Clubs</a></div>
+        <div><a href="events.html">Events</a></div>
+        <div><a href="circulars.html">Circulars</a></div>
+      </div>
+      <div>
+        <h4>Admin</h4>
+        <div><a href="login.html">Admin Login</a></div>
+        <div><a href="dashboard.html">Dashboard</a></div>
+        <br>
+        <p style="font-size:0.78rem;">Developed for college use.<br>Contact IT Department for support.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2024 CampusConnect. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<script src="js/nav.js"></script>
+<script src="js/api.js"></script>
+<script>
+// ── Hero Slider ──────────────────────────────────────────────
+let slides = [];
+let currentSlide = 0;
+let sliderTimer;
+
+function buildSlider(events) {
+  const slider = document.getElementById('heroSlider');
+  if (!events.length) {
+    slider.innerHTML = `
+      <div class="hero-slide active" style="align-items:center;justify-content:center;background:linear-gradient(135deg,#1a237e,#3949ab);">
+        <div class="hero-slide-content" style="text-align:center;">
+          <h2>Welcome to CampusConnect</h2>
+          <p>Discover clubs, events, and circulars on your campus portal.</p>
+          <a href="clubs.html" class="btn btn-accent btn-lg">Explore Clubs</a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  slides = events.slice(0, 5);
+  const dotsHtml = slides.map((_, i) =>
+    `<button class="hero-dot ${i===0?'active':''}" onclick="goToSlide(${i})"></button>`
+  ).join('');
+
+  slider.innerHTML = `
+    ${slides.map((ev, i) => `
+      <div class="hero-slide ${i===0?'active':''}" id="slide-${i}">
+        ${ev.image
+          ? `<img src="${imgUrl(ev.image)}" class="hero-slide-img" alt="${ev.title}" onerror="this.style.display='none'">`
+          : `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#1a237e,#0d47a1);"></div>`
+        }
+        <div class="hero-slide-overlay"></div>
+        <div class="hero-slide-content">
+          <div class="event-club-badge">${ev.club?.name || 'Event'}</div>
+          <h2>${ev.title}</h2>
+          <p>${truncate(ev.description, 120)}</p>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <span style="color:rgba(255,255,255,.7);font-size:.85rem;">📅 ${formatDate(ev.date)}</span>
+            <a href="events.html" class="btn btn-accent">View Details</a>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+    <button class="hero-arrow hero-arrow-prev" onclick="prevSlide()">‹</button>
+    <button class="hero-arrow hero-arrow-next" onclick="nextSlide()">›</button>
+    <div class="hero-dots">${dotsHtml}</div>
+  `;
+
+  startSlider();
+}
+
+function goToSlide(n) {
+  document.querySelectorAll('.hero-slide').forEach((s, i) => s.classList.toggle('active', i === n));
+  document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === n));
+  currentSlide = n;
+}
+function nextSlide() { goToSlide((currentSlide + 1) % slides.length); }
+function prevSlide() { goToSlide((currentSlide - 1 + slides.length) % slides.length); }
+function startSlider() {
+  clearInterval(sliderTimer);
+  sliderTimer = setInterval(nextSlide, 5000);
+}
+
+// ── Events Grid ───────────────────────────────────────────────
+function buildEventCard(ev) {
+  return `
+    <div class="card event-card" onclick="window.location.href='events.html'">
+      <div class="card-img-wrap">
+        ${ev.image
+          ? `<img src="${imgUrl(ev.image)}" class="card-img" alt="${ev.title}" onerror="this.parentElement.innerHTML='<div style=&quot;height:160px;background:linear-gradient(135deg,#1a237e,#3949ab);display:flex;align-items:center;justify-content:center;&quot;><span style=&quot;font-size:2.5rem;&quot;>🎉</span></div>'">`
+          : `<div style="height:160px;background:linear-gradient(135deg,#1a237e,#3949ab);display:flex;align-items:center;justify-content:center;"><span style="font-size:2.5rem;">🎉</span></div>`
+        }
+      </div>
+      <div class="card-body">
+        <div class="event-meta">
+          <span class="event-club-badge">${ev.club?.name || '—'}</span>
+          <span class="event-date-badge">📅 ${formatDate(ev.date)}</span>
+        </div>
+        <h3 class="event-title">${ev.title}</h3>
+        <p class="event-desc">${ev.description}</p>
+      </div>
+    </div>
+  `;
+}
+
+// ── Club Card ─────────────────────────────────────────────────
+function buildClubCard(club) {
+  return `
+    <div class="card club-card" onclick="window.location.href='clubs.html'">
+      <div class="club-logo-wrap">
+        ${clubLogoHtml(club)}
+      </div>
+      <div class="card-body" style="text-align:center;padding:14px 16px 18px;">
+        <h3 class="club-name">${club.name}</h3>
+        <p class="club-dept">${club.department}</p>
+      </div>
+    </div>
+  `;
+}
+
+// ── Circular Item ─────────────────────────────────────────────
+function buildCircularItem(c) {
+  return `
+    <div class="card circular-card">
+      <div class="circular-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
+      </div>
+      <div class="circular-body">
+        <div class="circular-title">${c.title}</div>
+        <div class="circular-date">${formatDate(c.date)} &nbsp;·&nbsp; ${categoryBadge(c.category)}</div>
+        ${c.description ? `<p class="circular-desc">${truncate(c.description, 100)}</p>` : ''}
+        ${c.file ? `
+          <div class="circular-actions">
+            <a href="${imgUrl(c.file)}" target="_blank" class="btn btn-sm btn-outline">📄 View / Download</a>
+          </div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// ── Init ──────────────────────────────────────────────────────
+async function init() {
+  try {
+    const [events, clubs, circulars] = await Promise.all([
+      apiGet('/api/events'),
+      apiGet('/api/clubs'),
+      apiGet('/api/circulars'),
+    ]);
+
+    // Hero slider
+    buildSlider(events);
+
+    // Events grid (latest 8)
+    const evGrid = document.getElementById('eventsGrid');
+    if (events.length) {
+      evGrid.innerHTML = events.slice(0, 8).map(buildEventCard).join('');
+    } else {
+      evGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📅</div><h3>No events yet</h3><p>Check back soon!</p></div>`;
+    }
+
+    // Clubs grid (latest 8)
+    const clGrid = document.getElementById('clubsGrid');
+    if (clubs.length) {
+      clGrid.innerHTML = clubs.slice(0, 8).map(buildClubCard).join('');
+    } else {
+      clGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏛️</div><h3>No clubs yet</h3></div>`;
+    }
+
+    // Circulars (latest 5)
+    const ciList = document.getElementById('circularsList');
+    if (circulars.length) {
+      ciList.innerHTML = circulars.slice(0, 5).map(buildCircularItem).join('');
+    } else {
+      ciList.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><h3>No circulars yet</h3></div>`;
+    }
+
+  } catch (err) {
+    showToast('Failed to load data: ' + err.message, 'error');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CampusConnect Admin</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* Dashboard-specific overrides */
+    .no-footer-margin { margin-bottom: 0; }
+
+    /* Pending event card */
+    .approval-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: box-shadow var(--transition);
+    }
+    .approval-card:hover { box-shadow: var(--shadow); }
+    .approval-card-img {
+      width: 80px; height: 60px; min-width: 80px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      background: var(--bg-subtle);
+    }
+    .approval-card-body { flex: 1; }
+    .approval-card-title { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
+    .approval-card-meta  { font-size: .78rem; color: var(--text-muted); margin-bottom: 8px; }
+    .approval-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Admin user row */
+    .user-avatar-sm {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: inline-grid;
+      place-items: center;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .section-sep {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 28px 0;
+    }
+    .form-section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-pale);
+    }
+  </style>
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<div class="dashboard-layout">
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section-title">Overview</div>
+    <div class="sidebar-item active" onclick="showPanel('overview', this)">
+      <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      Dashboard
+    </div>
+
+    <!-- Superadmin sections -->
+    <div id="sidebarSuperAdmin">
+      <div class="sidebar-section-title">Management</div>
+      <div class="sidebar-item" onclick="showPanel('clubs', this)">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Clubs
+      </div>
+      <div class="sidebar-item" onclick="showPanel('circulars', this)">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
+        Circulars
+      </div>
+      <div class="sidebar-item" onclick="showPanel('users', this)">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        Users
+      </div>
+      <div class="sidebar-section-title">Events</div>
+      <div class="sidebar-item" onclick="showPanel('approvals', this)">
+        <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+        Approvals
+      </div>
+      <div class="sidebar-item" onclick="showPanel('all-events', this)">
+        <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        All Events
+      </div>
+    </div>
+
+    <!-- Club admin sections -->
+    <div id="sidebarClubAdmin" style="display:none;">
+      <div class="sidebar-section-title">My Club</div>
+      <div class="sidebar-item" onclick="showPanel('my-club', this)">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Club Details
+      </div>
+      <div class="sidebar-section-title">Events</div>
+      <div class="sidebar-item" onclick="showPanel('add-event', this)">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        Add Event
+      </div>
+      <div class="sidebar-item" onclick="showPanel('my-events', this)">
+        <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        My Events
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ────────────────────────────────────────── -->
+  <main class="dashboard-content">
+
+    <!-- ── OVERVIEW PANEL ───────────────────────────────────── -->
+    <div class="dashboard-panel active" id="panel-overview">
+      <div class="panel-header">
+        <h2 class="panel-title">Dashboard Overview</h2>
+        <span id="userRoleBadge" class="badge"></span>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-icon">🏛️</div><div class="stat-value" id="statClubs">—</div><div class="stat-label">Total Clubs</div></div>
+        <div class="stat-card"><div class="stat-icon">🎉</div><div class="stat-value" id="statEvents">—</div><div class="stat-label">Total Events</div></div>
+        <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-value" id="statPending">—</div><div class="stat-label">Pending Events</div></div>
+        <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-value" id="statCirculars">—</div><div class="stat-label">Circulars</div></div>
+      </div>
+
+      <div id="welcomeMsg" style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:24px;">
+        <h3 id="welcomeTitle">Welcome back!</h3>
+        <p id="welcomeSub" style="margin-top:6px;"></p>
+      </div>
+    </div>
+
+    <!-- ── CLUBS PANEL (Superadmin) ─────────────────────────── -->
+    <div class="dashboard-panel" id="panel-clubs">
+      <div class="panel-header">
+        <h2 class="panel-title">Manage Clubs</h2>
+        <button class="btn btn-primary" onclick="openAddClubForm()">+ Add Club</button>
+      </div>
+
+      <!-- Add/Edit Club Form -->
+      <div class="form-card" id="clubFormWrap" style="display:none;margin-bottom:28px;">
+        <h3 class="form-section-title" id="clubFormTitle">Add New Club</h3>
+        <form id="clubForm" onsubmit="handleClubSubmit(event)">
+          <input type="hidden" id="clubEditId">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Club Name *</label>
+              <input type="text" id="clubName" class="form-control" placeholder="e.g. Technical Club" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Department *</label>
+              <input type="text" id="clubDept" class="form-control" placeholder="e.g. Computer Science" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description *</label>
+            <textarea id="clubDesc" class="form-control" rows="3" placeholder="Brief description of the club…" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">President Name</label>
+              <input type="text" id="clubPresident" class="form-control" placeholder="Full name">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Number</label>
+              <input type="text" id="clubContact" class="form-control" placeholder="+91 …">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Club Email</label>
+              <input type="email" id="clubEmail" class="form-control" placeholder="club@college.edu">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Club Logo</label>
+              <label class="file-upload-wrap" for="clubLogo" style="padding:12px;">
+                <input type="file" id="clubLogo" accept="image/*">
+                <div class="file-upload-icon">🖼️</div>
+                <div class="file-upload-text" id="clubLogoText">Click to upload logo</div>
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button type="submit" class="btn btn-primary" id="clubSubmitBtn">Save Club</button>
+            <button type="button" class="btn btn-ghost" onclick="closeClubForm()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Clubs Table -->
+      <div class="table-wrap">
+        <table class="admin-table" id="clubsTable">
+          <thead><tr><th>Club</th><th>Department</th><th>President</th><th>Contact</th><th>Actions</th></tr></thead>
+          <tbody id="clubsTableBody"><tr><td colspan="5" style="text-align:center;padding:32px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── CIRCULARS PANEL (Superadmin) ──────────────────────── -->
+    <div class="dashboard-panel" id="panel-circulars">
+      <div class="panel-header">
+        <h2 class="panel-title">Manage Circulars</h2>
+        <button class="btn btn-primary" onclick="openAddCircularForm()">+ Add Circular</button>
+      </div>
+
+      <div class="form-card" id="circularFormWrap" style="display:none;margin-bottom:28px;">
+        <h3 class="form-section-title">Add New Circular</h3>
+        <form id="circularForm" onsubmit="handleCircularSubmit(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Title *</label>
+              <input type="text" id="circTitle" class="form-control" placeholder="Circular title" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select id="circCategory" class="form-control">
+                <option value="general">General</option>
+                <option value="academic">Academic</option>
+                <option value="exam">Exam</option>
+                <option value="sports">Sports</option>
+                <option value="cultural">Cultural</option>
+                <option value="holiday">Holiday</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input type="date" id="circDate" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select id="circStatus" class="form-control">
+                <option value="active">Active</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="circDesc" class="form-control" rows="3" placeholder="Details…"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Attachment (PDF / Image)</label>
+            <label class="file-upload-wrap" for="circFile" style="padding:12px;">
+              <input type="file" id="circFile" accept="image/*,.pdf">
+              <div class="file-upload-icon">📎</div>
+              <div class="file-upload-text" id="circFileText">Click to upload file</div>
+            </label>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button type="submit" class="btn btn-primary">Save Circular</button>
+            <button type="button" class="btn btn-ghost" onclick="closeCircularForm()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>File</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="circularsTableBody"><tr><td colspan="6" style="text-align:center;padding:32px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS PANEL (Superadmin) ──────────────────────────── -->
+    <div class="dashboard-panel" id="panel-users">
+      <div class="panel-header">
+        <h2 class="panel-title">Manage Users</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Club</th></tr></thead>
+          <tbody id="usersTableBody">
+            <tr><td colspan="4" style="text-align:center;padding:32px;color:var(--text-muted);font-size:.875rem;">
+              Users are managed directly in the database. Use the seed script to create users.
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── APPROVALS PANEL (Superadmin) ──────────────────────── -->
+    <div class="dashboard-panel" id="panel-approvals">
+      <div class="panel-header">
+        <h2 class="panel-title">Event Approvals</h2>
+        <span class="badge badge-pending" id="pendingCount"></span>
+      </div>
+      <div id="approvalsList" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="loading-wrap"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ── ALL EVENTS PANEL (Superadmin) ─────────────────────── -->
+    <div class="dashboard-panel" id="panel-all-events">
+      <div class="panel-header">
+        <h2 class="panel-title">All Events</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Event</th><th>Club</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="allEventsTableBody"><tr><td colspan="5" style="text-align:center;padding:32px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── MY CLUB PANEL (Club Admin) ────────────────────────── -->
+    <div class="dashboard-panel" id="panel-my-club">
+      <div class="panel-header">
+        <h2 class="panel-title">My Club Details</h2>
+        <button class="btn btn-outline" onclick="enableClubEdit()">✏️ Edit</button>
+      </div>
+      <div class="form-card" id="myClubForm">
+        <div class="loading-wrap"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ── ADD EVENT PANEL (Club Admin) ──────────────────────── -->
+    <div class="dashboard-panel" id="panel-add-event">
+      <div class="panel-header">
+        <h2 class="panel-title">Add New Event</h2>
+      </div>
+      <div class="form-card">
+        <form id="addEventForm" onsubmit="handleAddEvent(event)">
+          <div id="superAdminClubSelect" style="display:none;" class="form-group">
+            <label class="form-label">Select Club *</label>
+            <select id="eventClubSelect" class="form-control">
+              <option value="">— Select Club —</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Event Title *</label>
+              <input type="text" id="eventTitle" class="form-control" placeholder="e.g. Annual Hackathon 2024" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Event Date *</label>
+              <input type="date" id="eventDate" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Venue</label>
+            <input type="text" id="eventVenue" class="form-control" placeholder="e.g. Main Auditorium">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description *</label>
+            <textarea id="eventDesc" class="form-control" rows="4" placeholder="Describe the event…" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Registration / Info Link</label>
+              <input type="url" id="eventLink" class="form-control" placeholder="https://…">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Event Poster / Image</label>
+              <label class="file-upload-wrap" for="eventImage" style="padding:12px;">
+                <input type="file" id="eventImage" accept="image/*">
+                <div class="file-upload-icon">🖼️</div>
+                <div class="file-upload-text" id="eventImageText">Click to upload poster</div>
+              </label>
+            </div>
+          </div>
+          <div class="alert alert-info" style="font-size:.82rem;">
+            ℹ️ Events will be submitted with <strong>Pending</strong> status and require Super Admin approval before going live.
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" id="addEventBtn">Submit Event</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── MY EVENTS PANEL (Club Admin) ──────────────────────── -->
+    <div class="dashboard-panel" id="panel-my-events">
+      <div class="panel-header">
+        <h2 class="panel-title">My Events</h2>
+        <button class="btn btn-primary" onclick="showPanel('add-event', null)">+ Add Event</button>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Event</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="myEventsTableBody"><tr><td colspan="4" style="text-align:center;padding:32px;"><div class="spinner" style="margin:0 auto;"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main><!-- /dashboard-content -->
+</div><!-- /dashboard-layout -->
+
+<div id="toast-container"></div>
+<script src="js/nav.js"></script>
+<script src="js/api.js"></script>
+<script>
+// ── Auth Guard ────────────────────────────────────────────────
+const currentUser = Auth.getUser();
+if (!currentUser) {
+  window.location.href = 'login.html';
+}
+
+const IS_SUPER = currentUser?.role === 'superadmin';
+const IS_CLUB  = currentUser?.role === 'clubadmin';
+
+// ── Show/Hide Sidebar Sections ────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (IS_CLUB) {
+    document.getElementById('sidebarSuperAdmin').style.display = 'none';
+    document.getElementById('sidebarClubAdmin').style.display = 'block';
+  }
+
+  // Role badge
+  const badge = document.getElementById('userRoleBadge');
+  badge.textContent = IS_SUPER ? '⭐ Super Admin' : '🔵 Club Admin';
+  badge.className = IS_SUPER ? 'badge badge-approved' : 'badge badge-pending';
+
+  // Welcome
+  document.getElementById('welcomeTitle').textContent = `Welcome, ${currentUser.name}!`;
+  document.getElementById('welcomeSub').textContent = IS_SUPER
+    ? 'You have full access to manage clubs, events, circulars, and users.'
+    : `You are managing the ${currentUser.club?.name || 'your club'}. Add events and keep your club details up to date.`;
+
+  // File input labels
+  setupFileLabel('clubLogo', 'clubLogoText');
+  setupFileLabel('circFile', 'circFileText');
+  setupFileLabel('eventImage', 'eventImageText');
+
+  // Load initial data
+  loadDashboardStats();
+
+  // Superadmin: preload tables
+  if (IS_SUPER) {
+    loadClubsTable();
+    loadCircularsTable();
+    loadApprovals();
+    loadAllEventsTable();
+  }
+
+  // Club admin: preload my events
+  if (IS_CLUB) {
+    loadMyClub();
+    loadMyEvents();
+    populateClubSelect();
+    // Show add-event club select for superadmin
+    document.getElementById('superAdminClubSelect').style.display = IS_SUPER ? 'block' : 'none';
+  }
+});
+
+// ── Panel Switching ───────────────────────────────────────────
+function showPanel(panelId, sidebarEl) {
+  document.querySelectorAll('.dashboard-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+
+  document.getElementById(`panel-${panelId}`)?.classList.add('active');
+  if (sidebarEl) sidebarEl.classList.add('active');
+
+  // Lazy load on first visit
+  if (panelId === 'approvals') loadApprovals();
+  if (panelId === 'all-events') loadAllEventsTable();
+  if (panelId === 'clubs') loadClubsTable();
+  if (panelId === 'circulars') loadCircularsTable();
+  if (panelId === 'my-events') loadMyEvents();
+}
+
+// ── File Input Labels ─────────────────────────────────────────
+function setupFileLabel(inputId, textId) {
+  const input = document.getElementById(inputId);
+  const text  = document.getElementById(textId);
+  if (!input || !text) return;
+  input.addEventListener('change', () => {
+    text.textContent = input.files[0]?.name || 'Click to upload';
+  });
+}
+
+// ── Dashboard Stats ───────────────────────────────────────────
+async function loadDashboardStats() {
+  try {
+    const [clubs, events, circulars] = await Promise.all([
+      apiGet('/api/clubs'),
+      apiGet('/api/events/all'),
+      apiGet(IS_SUPER ? '/api/circulars/all' : '/api/circulars'),
+    ]);
+
+    const myEvents = IS_CLUB
+      ? events.filter(e => e.club?._id === currentUser.club?._id || e.club === currentUser.club?._id)
+      : events;
+
+    document.getElementById('statClubs').textContent = clubs.length;
+    document.getElementById('statEvents').textContent = myEvents.length;
+    document.getElementById('statPending').textContent = myEvents.filter(e => e.status === 'pending').length;
+    document.getElementById('statCirculars').textContent = circulars.length;
+  } catch (err) {
+    console.error('Stats error:', err.message);
+  }
+}
+
+// ── CLUBS TABLE ───────────────────────────────────────────────
+async function loadClubsTable() {
+  const tbody = document.getElementById('clubsTableBody');
+  try {
+    const clubs = await apiGet('/api/clubs');
+    if (!clubs.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No clubs yet. Add your first club!</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = clubs.map(c => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${c.logo
+              ? `<img src="${imgUrl(c.logo)}" style="width:36px;height:36px;border-radius:6px;object-fit:cover;" onerror="this.style.display='none'">`
+              : `<div style="width:36px;height:36px;border-radius:6px;background:var(--primary);display:grid;place-items:center;color:#fff;font-weight:700;">${c.name[0]}</div>`
+            }
+            <strong>${c.name}</strong>
+          </div>
+        </td>
+        <td>${c.department}</td>
+        <td>${c.president || '—'}</td>
+        <td>${c.contact || '—'}</td>
+        <td>
+          <div class="table-actions">
+            <button class="btn btn-sm btn-ghost" onclick="editClub('${c._id}')">✏️</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteClub('${c._id}', this)">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="alert alert-error">${err.message}</div></td></tr>`;
+  }
+}
+
+function openAddClubForm() {
+  document.getElementById('clubFormTitle').textContent = 'Add New Club';
+  document.getElementById('clubEditId').value = '';
+  document.getElementById('clubForm').reset();
+  document.getElementById('clubLogoText').textContent = 'Click to upload logo';
+  document.getElementById('clubFormWrap').style.display = 'block';
+  document.getElementById('clubFormWrap').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeClubForm() {
+  document.getElementById('clubFormWrap').style.display = 'none';
+}
+
+async function editClub(clubId) {
+  try {
+    const club = await apiGet(`/api/clubs/${clubId}`);
+    document.getElementById('clubFormTitle').textContent = 'Edit Club';
+    document.getElementById('clubEditId').value = clubId;
+    document.getElementById('clubName').value      = club.name || '';
+    document.getElementById('clubDept').value      = club.department || '';
+    document.getElementById('clubDesc').value      = club.description || '';
+    document.getElementById('clubPresident').value = club.president || '';
+    document.getElementById('clubContact').value   = club.contact || '';
+    document.getElementById('clubEmail').value     = club.email || '';
+    document.getElementById('clubFormWrap').style.display = 'block';
+    document.getElementById('clubFormWrap').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    showToast('Failed to load club: ' + err.message, 'error');
+  }
+}
+
+async function handleClubSubmit(e) {
+  e.preventDefault();
+  const editId = document.getElementById('clubEditId').value;
+  const btn = document.getElementById('clubSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const fd = new FormData();
+  fd.append('name',        document.getElementById('clubName').value);
+  fd.append('department',  document.getElementById('clubDept').value);
+  fd.append('description', document.getElementById('clubDesc').value);
+  fd.append('president',   document.getElementById('clubPresident').value);
+  fd.append('contact',     document.getElementById('clubContact').value);
+  fd.append('email',       document.getElementById('clubEmail').value);
+  const logo = document.getElementById('clubLogo').files[0];
+  if (logo) fd.append('logo', logo);
+
+  try {
+    if (editId) {
+      await apiPutForm(`/api/clubs/${editId}`, fd);
+      showToast('Club updated successfully!');
+    } else {
+      await apiPostForm('/api/clubs', fd);
+      showToast('Club created successfully!');
+    }
+    closeClubForm();
+    loadClubsTable();
+    loadDashboardStats();
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Club';
+  }
+}
+
+async function deleteClub(clubId, btn) {
+  if (!confirmAction('Delete this club? This cannot be undone.')) return;
+  try {
+    await apiDelete(`/api/clubs/${clubId}`);
+    showToast('Club deleted.');
+    loadClubsTable();
+    loadDashboardStats();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── CIRCULARS TABLE ───────────────────────────────────────────
+async function loadCircularsTable() {
+  const tbody = document.getElementById('circularsTableBody');
+  try {
+    const circs = await apiGet('/api/circulars/all');
+    if (!circs.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No circulars yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = circs.map(c => `
+      <tr>
+        <td><strong>${c.title}</strong></td>
+        <td>${categoryBadge(c.category)}</td>
+        <td>${formatDate(c.date)}</td>
+        <td>${c.file ? `<a href="${imgUrl(c.file)}" target="_blank" class="btn btn-sm btn-ghost">📄 View</a>` : '—'}</td>
+        <td><span class="badge badge-${c.status}">${c.status}</span></td>
+        <td>
+          <div class="table-actions">
+            <button class="btn btn-sm btn-danger" onclick="deleteCircular('${c._id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="alert alert-error">${err.message}</div></td></tr>`;
+  }
+}
+
+function openAddCircularForm() {
+  document.getElementById('circularFormWrap').style.display = 'block';
+  document.getElementById('circularFormWrap').scrollIntoView({ behavior: 'smooth' });
+  // Set today's date
+  document.getElementById('circDate').value = new Date().toISOString().slice(0, 10);
+}
+
+function closeCircularForm() {
+  document.getElementById('circularFormWrap').style.display = 'none';
+}
+
+async function handleCircularSubmit(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('title',       document.getElementById('circTitle').value);
+  fd.append('category',    document.getElementById('circCategory').value);
+  fd.append('date',        document.getElementById('circDate').value);
+  fd.append('description', document.getElementById('circDesc').value);
+  fd.append('status',      document.getElementById('circStatus').value);
+  const file = document.getElementById('circFile').files[0];
+  if (file) fd.append('file', file);
+
+  try {
+    await apiPostForm('/api/circulars', fd);
+    showToast('Circular posted successfully!');
+    closeCircularForm();
+    document.getElementById('circularForm').reset();
+    document.getElementById('circFileText').textContent = 'Click to upload file';
+    loadCircularsTable();
+    loadDashboardStats();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteCircular(id) {
+  if (!confirmAction('Delete this circular?')) return;
+  try {
+    await apiDelete(`/api/circulars/${id}`);
+    showToast('Circular deleted.');
+    loadCircularsTable();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── APPROVALS ─────────────────────────────────────────────────
+async function loadApprovals() {
+  const list = document.getElementById('approvalsList');
+  const countBadge = document.getElementById('pendingCount');
+  try {
+    const events = await apiGet('/api/events/all');
+    const pending = events.filter(e => e.status === 'pending');
+    countBadge.textContent = `${pending.length} pending`;
+
+    if (!pending.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">✅</div>
+          <h3>All caught up!</h3>
+          <p>No events pending approval.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = pending.map(ev => `
+      <div class="approval-card" id="approval-${ev._id}">
+        ${ev.image
+          ? `<img src="${imgUrl(ev.image)}" class="approval-card-img" alt="${ev.title}" onerror="this.style.display='none'">`
+          : `<div class="approval-card-img" style="display:grid;place-items:center;font-size:1.8rem;">🎉</div>`
+        }
+        <div class="approval-card-body">
+          <div class="approval-card-title">${ev.title}</div>
+          <div class="approval-card-meta">
+            Club: <strong>${ev.club?.name || '—'}</strong> &nbsp;·&nbsp; Date: ${formatDate(ev.date)}
+            ${ev.venue ? ` &nbsp;·&nbsp; 📍 ${ev.venue}` : ''}
+          </div>
+          <p style="font-size:.8rem;line-height:1.5;margin-bottom:8px;">${truncate(ev.description, 140)}</p>
+          <div class="approval-card-actions">
+            <button class="btn btn-sm btn-success" onclick="updateEventStatus('${ev._id}', 'approved')">✓ Approve</button>
+            <button class="btn btn-sm btn-danger"  onclick="updateEventStatus('${ev._id}', 'rejected')">✗ Reject</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    list.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function updateEventStatus(eventId, status) {
+  try {
+    await apiPut(`/api/events/${eventId}/status`, { status });
+    showToast(`Event ${status}!`, status === 'approved' ? 'success' : 'error');
+    // Remove card with animation
+    const card = document.getElementById(`approval-${eventId}`);
+    if (card) { card.style.opacity = '0'; card.style.transition = '0.3s'; setTimeout(() => card.remove(), 300); }
+    loadDashboardStats();
+    // Reload all events table if visible
+    loadAllEventsTable();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── ALL EVENTS TABLE ──────────────────────────────────────────
+async function loadAllEventsTable() {
+  const tbody = document.getElementById('allEventsTableBody');
+  try {
+    const events = await apiGet('/api/events/all');
+    if (!events.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">No events yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = events.map(ev => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${ev.image ? `<img src="${imgUrl(ev.image)}" style="width:44px;height:34px;border-radius:4px;object-fit:cover;" onerror="this.style.display='none'">` : ''}
+            <strong>${ev.title}</strong>
+          </div>
+        </td>
+        <td>${ev.club?.name || '—'}</td>
+        <td>${formatDate(ev.date)}</td>
+        <td><span class="badge badge-${ev.status}">${ev.status}</span></td>
+        <td>
+          <div class="table-actions">
+            ${ev.status !== 'approved' ? `<button class="btn btn-sm btn-success" onclick="updateEventStatus('${ev._id}','approved')">✓</button>` : ''}
+            ${ev.status !== 'rejected' ? `<button class="btn btn-sm btn-danger"  onclick="updateEventStatus('${ev._id}','rejected')">✗</button>` : ''}
+            <button class="btn btn-sm btn-ghost" onclick="deleteEvent('${ev._id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="alert alert-error">${err.message}</div></td></tr>`;
+  }
+}
+
+async function deleteEvent(id) {
+  if (!confirmAction('Delete this event?')) return;
+  try {
+    await apiDelete(`/api/events/${id}`);
+    showToast('Event deleted.');
+    loadAllEventsTable();
+    loadDashboardStats();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── MY CLUB (Club Admin) ──────────────────────────────────────
+let myClubData = null;
+let clubEditEnabled = false;
+
+async function loadMyClub() {
+  const wrap = document.getElementById('myClubForm');
+  try {
+    const club = currentUser.club;
+    if (!club) {
+      wrap.innerHTML = `<div class="alert alert-info">No club assigned to your account. Contact the Super Admin.</div>`;
+      return;
+    }
+    myClubData = await apiGet(`/api/clubs/${club._id || club}`);
+    renderMyClubForm(false);
+  } catch (err) {
+    wrap.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function renderMyClubForm(editable) {
+  const wrap = document.getElementById('myClubForm');
+  const c = myClubData;
+  wrap.innerHTML = `
+    <form id="myClubEditForm" onsubmit="saveMyClub(event)">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+        ${clubLogoHtml(c, 64)}
+        <div>
+          <div style="font-weight:700;font-size:1.1rem;">${c.name}</div>
+          <div style="color:var(--text-muted);font-size:.85rem;">${c.department}</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Club Name</label>
+          <input type="text" id="mcName" class="form-control" value="${c.name}" ${editable ? '' : 'readonly'}>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input type="text" id="mcDept" class="form-control" value="${c.department}" ${editable ? '' : 'readonly'}>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="mcDesc" class="form-control" rows="3" ${editable ? '' : 'readonly'}>${c.description}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">President</label>
+          <input type="text" id="mcPresident" class="form-control" value="${c.president||''}" ${editable ? '' : 'readonly'}>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact</label>
+          <input type="text" id="mcContact" class="form-control" value="${c.contact||''}" ${editable ? '' : 'readonly'}>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="mcEmail" class="form-control" value="${c.email||''}" ${editable ? '' : 'readonly'}>
+      </div>
+      ${editable ? `
+        <div class="form-group">
+          <label class="form-label">Update Logo</label>
+          <label class="file-upload-wrap" for="mcLogo" style="padding:12px;">
+            <input type="file" id="mcLogo" accept="image/*" onchange="this.nextElementSibling.nextElementSibling.textContent=this.files[0]?.name||'Click to upload'">
+            <div class="file-upload-icon">🖼️</div>
+            <div class="file-upload-text">Click to upload new logo</div>
+          </label>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button type="button" class="btn btn-ghost" onclick="renderMyClubForm(false)">Cancel</button>
+        </div>
+      ` : ''}
+    </form>
+  `;
+}
+
+function enableClubEdit() { renderMyClubForm(true); }
+
+async function saveMyClub(e) {
+  e.preventDefault();
+  const club = currentUser.club;
+  const fd = new FormData();
+  fd.append('name',        document.getElementById('mcName').value);
+  fd.append('department',  document.getElementById('mcDept').value);
+  fd.append('description', document.getElementById('mcDesc').value);
+  fd.append('president',   document.getElementById('mcPresident').value);
+  fd.append('contact',     document.getElementById('mcContact').value);
+  fd.append('email',       document.getElementById('mcEmail').value);
+  const logo = document.getElementById('mcLogo')?.files[0];
+  if (logo) fd.append('logo', logo);
+
+  try {
+    myClubData = await apiPutForm(`/api/clubs/${club._id || club}`, fd);
+    showToast('Club details updated!');
+    renderMyClubForm(false);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── MY EVENTS (Club Admin) ────────────────────────────────────
+async function loadMyEvents() {
+  const tbody = document.getElementById('myEventsTableBody');
+  try {
+    const events = await apiGet('/api/events/all');
+    if (!events.length) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted);">No events yet. Add your first event!</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = events.map(ev => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${ev.image ? `<img src="${imgUrl(ev.image)}" style="width:44px;height:34px;border-radius:4px;object-fit:cover;" onerror="this.style.display='none'">` : ''}
+            <strong>${ev.title}</strong>
+          </div>
+        </td>
+        <td>${formatDate(ev.date)}</td>
+        <td><span class="badge badge-${ev.status}">${ev.status}</span></td>
+        <td>
+          <button class="btn btn-sm btn-danger" onclick="deleteMyEvent('${ev._id}')">🗑️ Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="alert alert-error">${err.message}</div></td></tr>`;
+  }
+}
+
+async function deleteMyEvent(id) {
+  if (!confirmAction('Delete this event?')) return;
+  try {
+    await apiDelete(`/api/events/${id}`);
+    showToast('Event deleted.');
+    loadMyEvents();
+    loadDashboardStats();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ── ADD EVENT ─────────────────────────────────────────────────
+async function populateClubSelect() {
+  if (!IS_SUPER) return;
+  document.getElementById('superAdminClubSelect').style.display = 'block';
+  try {
+    const clubs = await apiGet('/api/clubs');
+    const sel = document.getElementById('eventClubSelect');
+    clubs.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c._id;
+      opt.textContent = c.name;
+      sel.appendChild(opt);
+    });
+  } catch {}
+}
+
+async function handleAddEvent(e) {
+  e.preventDefault();
+  const btn = document.getElementById('addEventBtn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+
+  const fd = new FormData();
+  fd.append('title',       document.getElementById('eventTitle').value);
+  fd.append('date',        document.getElementById('eventDate').value);
+  fd.append('venue',       document.getElementById('eventVenue').value);
+  fd.append('description', document.getElementById('eventDesc').value);
+  fd.append('link',        document.getElementById('eventLink').value);
+  if (IS_SUPER) fd.append('club', document.getElementById('eventClubSelect').value);
+  const img = document.getElementById('eventImage').files[0];
+  if (img) fd.append('image', img);
+
+  try {
+    await apiPostForm('/api/events', fd);
+    showToast('Event submitted! Awaiting approval.');
+    document.getElementById('addEventForm').reset();
+    document.getElementById('eventImageText').textContent = 'Click to upload poster';
+    loadDashboardStats();
+    if (IS_CLUB) loadMyEvents();
+    if (IS_SUPER) loadAllEventsTable();
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Submit Event';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Circulars — CampusConnect</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .circular-list-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      transition: box-shadow var(--transition), transform var(--transition);
+    }
+    .circular-list-item:hover {
+      box-shadow: var(--shadow);
+      transform: translateX(4px);
+    }
+    .circular-number {
+      width: 44px; min-width: 44px; height: 44px;
+      background: var(--primary-pale);
+      color: var(--primary);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Circulars & Notices</h1>
+    <p>Official announcements, academic notices, and important circulars</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <input type="text" class="form-control" id="searchInput" placeholder="🔍  Search circulars…" oninput="filterCirculars()">
+      <div class="filter-chips">
+        <button class="chip active" data-cat="all" onclick="setCategory('all', this)">All</button>
+        <button class="chip" data-cat="academic" onclick="setCategory('academic', this)">Academic</button>
+        <button class="chip" data-cat="exam" onclick="setCategory('exam', this)">Exam</button>
+        <button class="chip" data-cat="sports" onclick="setCategory('sports', this)">Sports</button>
+        <button class="chip" data-cat="cultural" onclick="setCategory('cultural', this)">Cultural</button>
+        <button class="chip" data-cat="holiday" onclick="setCategory('holiday', this)">Holiday</button>
+        <button class="chip" data-cat="general" onclick="setCategory('general', this)">General</button>
+      </div>
+    </div>
+
+    <!-- Circulars list -->
+    <div id="circularsList" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span>Loading circulars…</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div><h4>CampusConnect</h4><p>Your one-stop portal for college clubs, events, and circulars.</p></div>
+      <div><h4>Quick Links</h4><div><a href="index.html">Home</a></div><div><a href="clubs.html">Clubs</a></div><div><a href="events.html">Events</a></div><div><a href="circulars.html">Circulars</a></div></div>
+      <div><h4>Admin</h4><div><a href="login.html">Admin Login</a></div></div>
+    </div>
+    <div class="footer-bottom"><p>© 2024 CampusConnect. All rights reserved.</p></div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="js/nav.js"></script>
+<script src="js/api.js"></script>
+<script>
+let allCirculars = [];
+let activeCategory = 'all';
+
+async function loadCirculars() {
+  try {
+    allCirculars = await apiGet('/api/circulars');
+    renderCirculars(allCirculars);
+  } catch (err) {
+    document.getElementById('circularsList').innerHTML =
+      `<div class="alert alert-error">Failed to load circulars: ${err.message}</div>`;
+  }
+}
+
+function setCategory(cat, btn) {
+  activeCategory = cat;
+  document.querySelectorAll('.filter-chips .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  filterCirculars();
+}
+
+function filterCirculars() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = allCirculars;
+  if (activeCategory !== 'all') filtered = filtered.filter(c => c.category === activeCategory);
+  if (q) filtered = filtered.filter(c =>
+    c.title.toLowerCase().includes(q) ||
+    c.description?.toLowerCase().includes(q)
+  );
+  renderCirculars(filtered);
+}
+
+function renderCirculars(circulars) {
+  const list = document.getElementById('circularsList');
+  if (!circulars.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <h3>No circulars found</h3>
+        <p>Try adjusting your filters or search term.</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = circulars.map((c, i) => `
+    <div class="circular-list-item">
+      <div class="circular-number">${String(circulars.length - i).padStart(2, '0')}</div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-weight:600;font-size:1rem;color:var(--text);">${c.title}</span>
+          ${categoryBadge(c.category)}
+        </div>
+        <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px;">
+          📅 ${formatDate(c.date)}
+        </div>
+        ${c.description ? `<p style="font-size:.875rem;line-height:1.6;">${c.description}</p>` : ''}
+        ${c.file ? `
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="${imgUrl(c.file)}" target="_blank" class="btn btn-sm btn-primary">
+              📄 View Document
+            </a>
+            <a href="${imgUrl(c.file)}" download class="btn btn-sm btn-ghost">
+              ⬇ Download
+            </a>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+loadCirculars();
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clubs — CampusConnect</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .club-detail-panel {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      padding: 32px;
+      margin-top: 32px;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .club-detail-panel.open { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .club-detail-header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .club-detail-info h2 { margin-bottom: 4px; }
+    .club-detail-info p  { color: var(--text-muted); font-size: 0.9rem; }
+    .club-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+      padding: 20px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius);
+    }
+    .club-meta-item { display: flex; flex-direction: column; gap: 3px; }
+    .club-meta-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; }
+    .club-meta-value { font-size: 0.9rem; font-weight: 500; color: var(--text); }
+    .club-events-title { font-size: 1.1rem; margin: 24px 0 12px; }
+    .selected-club-card { outline: 3px solid var(--primary); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="navbar-placeholder"></div>
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="container">
+    <h1>Student Clubs</h1>
+    <p>Explore all registered clubs and organizations on campus</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <!-- Search -->
+    <div class="filter-bar">
+      <input type="text" class="form-control" id="searchInput" placeholder="🔍  Search clubs by name or department…" oninput="filterClubs()">
+    </div>
+
+    <!-- Clubs Grid -->
+    <div class="grid-auto" id="clubsGrid">
+      <div class="loading-wrap" style="grid-column:1/-1">
+        <div class="spinner"></div>
+        <span>Loading clubs…</span>
+      </div>
+    </div>
+
+    <!-- Club Detail Panel -->
+    <div class="club-detail-panel" id="clubDetail">
+      <div id="clubDetailContent"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <h4>CampusConnect</h4>
+        <p>Your one-stop portal for college clubs, events, and official circulars.</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <div><a href="index.html">Home</a></div>
+        <div><a href="clubs.html">Clubs</a></div>
+        <div><a href="events.html">Events</a></div>
+        <div><a href="circulars.html">Circulars</a></div>
+      </div>
+      <div>
+        <h4>Admin</h4>
+        <div><a href="login.html">Admin Login</a></div>
+        <div><a href="dashboard.html">Dashboard</a></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><p>© 2024 CampusConnect. All rights reserved.</p></div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="js/nav.js"></script>
+<script src="js/api.js"></script>
+<script>
+let allClubs = [];
+let selectedClubId = null;
+
+async function loadClubs() {
+  try {
+    allClubs = await apiGet('/api/clubs');
+    renderClubs(allClubs);
+  } catch (err) {
+    document.getElementById('clubsGrid').innerHTML =
+      `<div class="alert alert-error" style="grid-column:1/-1">Failed to load clubs: ${err.message}</div>`;
+  }
+}
+
+function renderClubs(clubs) {
+  const grid = document.getElementById('clubsGrid');
+  if (!clubs.length) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">🏛️</div>
+        <h3>No clubs found</h3>
+        <p>Try a different search term.</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = clubs.map(club => `
+    <div class="card club-card ${club._id === selectedClubId ? 'selected-club-card' : ''}"
+         id="club-${club._id}" onclick="showClubDetail('${club._id}')">
+      <div class="club-logo-wrap">
+        ${clubLogoHtml(club, 80)}
+      </div>
+      <div class="card-body" style="text-align:center;padding:14px 16px 18px;">
+        <h3 class="club-name">${club.name}</h3>
+        <p class="club-dept">${club.department}</p>
+        <p style="font-size:.8rem;margin-top:6px;">${truncate(club.description, 80)}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterClubs() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = allClubs.filter(c =>
+    c.name.toLowerCase().includes(q) || c.department.toLowerCase().includes(q)
+  );
+  renderClubs(filtered);
+}
+
+async function showClubDetail(clubId) {
+  // Highlight selected
+  document.querySelectorAll('.club-card').forEach(c => c.classList.remove('selected-club-card'));
+  const card = document.getElementById(`club-${clubId}`);
+  if (card) card.classList.add('selected-club-card');
+
+  // If same club clicked, toggle off
+  if (selectedClubId === clubId) {
+    selectedClubId = null;
+    document.getElementById('clubDetail').classList.remove('open');
+    return;
+  }
+  selectedClubId = clubId;
+
+  const panel = document.getElementById('clubDetail');
+  const content = document.getElementById('clubDetailContent');
+  panel.classList.add('open');
+  content.innerHTML = `<div class="loading-wrap"><div class="spinner"></div></div>`;
+
+  // Smooth scroll to panel
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+  try {
+    const [clubData, events] = await Promise.all([
+      apiGet(`/api/clubs/${clubId}`),
+      apiGet('/api/events'),
+    ]);
+
+    const clubEvents = events.filter(ev => ev.club?._id === clubId || ev.club === clubId);
+
+    content.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="closeDetail()" style="margin-bottom:16px;">✕ Close</button>
+      <div class="club-detail-header">
+        ${clubLogoHtml(clubData, 100)}
+        <div class="club-detail-info">
+          <h2>${clubData.name}</h2>
+          <p>${clubData.department}</p>
+          ${clubData.admin ? `<p style="margin-top:4px;font-size:.82rem;">Admin: <strong>${clubData.admin.name}</strong></p>` : ''}
+        </div>
+      </div>
+      <p style="color:var(--text);line-height:1.7;">${clubData.description}</p>
+      <div class="club-meta-grid">
+        ${clubData.president ? `<div class="club-meta-item"><span class="club-meta-label">President</span><span class="club-meta-value">👤 ${clubData.president}</span></div>` : ''}
+        ${clubData.contact  ? `<div class="club-meta-item"><span class="club-meta-label">Contact</span><span class="club-meta-value">📞 ${clubData.contact}</span></div>` : ''}
+        ${clubData.email    ? `<div class="club-meta-item"><span class="club-meta-label">Email</span><span class="club-meta-value">✉️ ${clubData.email}</span></div>` : ''}
+        <div class="club-meta-item"><span class="club-meta-label">Events</span><span class="club-meta-value">🎉 ${clubEvents.length} events</span></div>
+      </div>
+
+      ${clubEvents.length ? `
+        <h3 class="club-events-title">Events by ${clubData.name}</h3>
+        <div class="grid-auto">
+          ${clubEvents.map(ev => `
+            <div class="card" style="overflow:hidden;">
+              ${ev.image ? `<img src="${imgUrl(ev.image)}" class="card-img" style="height:140px;" alt="${ev.title}" onerror="this.style.display='none'">` : ''}
+              <div class="card-body" style="padding:14px;">
+                <div class="event-meta" style="margin-bottom:6px;">
+                  <span class="badge badge-${ev.status}">${ev.status}</span>
+                  <span class="event-date-badge">📅 ${formatDate(ev.date)}</span>
+                </div>
+                <h3 style="font-size:.95rem;margin-bottom:4px;">${ev.title}</h3>
+                <p style="font-size:.8rem;">${truncate(ev.description, 80)}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<p style="color:var(--text-muted);font-style:italic;">No approved events yet for this club.</p>`}
+    `;
+  } catch (err) {
+    content.innerHTML = `<div class="alert alert-error">Failed to load club details: ${err.message}</div>`;
+  }
+}
+
+function closeDetail() {
+  selectedClubId = null;
+  document.getElementById('clubDetail').classList.remove('open');
+  document.querySelectorAll('.club-card').forEach(c => c.classList.remove('selected-club-card'));
+}
+
+loadClubs();
+</script>
+</body>
+</html>
